@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}MNIST Digit Recognition{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1><i class="fas fa-pen"></i> MNIST Digit Recognition</h1>
+    <p style="color: #666; margin-bottom: 2rem;">
+        Draw a digit (0-9) in the canvas below and click predict to see the model's prediction
+    </p>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start;">
+        <!-- Drawing Canvas -->
+        <div>
+            <h3>Draw Here:</h3>
+            <canvas id="canvas" width="280" height="280" 
+                style="border: 3px solid #667eea; border-radius: 10px; cursor: crosshair; background: white;"></canvas>
+            
+            <div style="margin-top: 1rem; display: flex; gap: 1rem;">
+                <button class="btn btn-primary" onclick="predictDigit()">
+                    <i class="fas fa-brain"></i> Predict
+                </button>
+                <button class="btn btn-secondary" onclick="clearCanvas()">
+                    <i class="fas fa-eraser"></i> Clear
+                </button>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div>
+            <h3>Prediction Result:</h3>
+            <div id="result" style="background: #f8f9fa; padding: 2rem; border-radius: 10px; text-align: center; min-height: 280px; display: flex; flex-direction: column; justify-content: center;">
+                <p style="color: #999;">Draw a digit and click predict</p>
+            </div>
+
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <p>Analyzing...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- How it works -->
+    <div style="margin-top: 3rem; padding: 1.5rem; background: #f8f9fa; border-radius: 10px;">
+        <h3><i class="fas fa-info-circle"></i> How it works:</h3>
+        <ol style="margin-left: 1.5rem; line-height: 2;">
+            <li>Draw a digit (0-9) on the canvas using your mouse or touch</li>
+            <li>Click the "Predict" button to send the drawing to the backend</li>
+            <li>The CNN model processes the image and returns the predicted digit</li>
+            <li>The result shows the predicted digit and confidence level</li>
+        </ol>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    // Set up canvas
+    ctx.strokeStyle = 'black';
+    ctx.lineWidth = 15;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Mouse events
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseout', stopDrawing);
+
+    // Touch events for mobile
+    canvas.addEventListener('touchstart', handleTouch);
+    canvas.addEventListener('touchmove', handleTouch);
+    canvas.addEventListener('touchend', stopDrawing);
+
+    function startDrawing(e) {
+        isDrawing = true;
+        [lastX, lastY] = [e.offsetX, e.offsetY];
+    }
+
+    function draw(e) {
+        if (!isDrawing) return;
+        
+        ctx.beginPath();
+        ctx.moveTo(lastX, lastY);
+        ctx.lineTo(e.offsetX, e.offsetY);
+        ctx.stroke();
+        
+        [lastX, lastY] = [e.offsetX, e.offsetY];
+    }
+
+    function stopDrawing() {
+        isDrawing = false;
+    }
+
+    function handleTouch(e) {
+        e.preventDefault();
+        const touch = e.touches[0];
+        const rect = canvas.getBoundingClientRect();
+        const x = touch.clientX - rect.left;
+        const y = touch.clientY - rect.top;
+
+        if (e.type === 'touchstart') {
+            isDrawing = true;
+            [lastX, lastY] = [x, y];
+        } else if (e.type === 'touchmove' && isDrawing) {
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            [lastX, lastY] = [x, y];
+        }
+    }
+
+    function clearCanvas() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        document.getElementById('result').innerHTML = '<p style="color: #999;">Draw a digit and click predict</p>';
+    }
+
+    function predictDigit() {
+        // Show loading
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('result').style.display = 'none';
+
+        // Get canvas data and resize to 28x28
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = 28;
+        tempCanvas.height = 28;
+        const tempCtx = tempCanvas.getContext('2d');
+        
+        tempCtx.drawImage(canvas, 0, 0, 28, 28);
+        const imageData = tempCtx.getImageData(0, 0, 28, 28);
+        
+        // Convert to grayscale array
+        const pixels = [];
+        for (let i = 0; i < imageData.data.length; i += 4) {
+            const avg = (imageData.data[i] + imageData.data[i + 1] + imageData.data[i + 2]) / 3;
+            pixels.push(255 - avg); // Invert colors (white bg -> black, black drawing -> white)
+        }
+
+        // Send to server
+        fetch('/predict_digit', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ pixels: pixels })
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('result').style.display = 'block';
+            
+            if (data.error) {
+                document.getElementById('result').innerHTML = `
+                    <div class="alert alert-error">
+                        <i class="fas fa-exclamation-circle"></i> ${data.error}
+                    </div>
+                `;
+            } else {
+                document.getElementById('result').innerHTML = `
+                    <div style="font-size: 5rem; font-weight: bold; color: #667eea; margin: 1rem 0;">
+                        ${data.prediction}
+                    </div>
+                    <div style="font-size: 1.2rem; color: #666;">
+                        Confidence: <strong>${data.confidence.toFixed(2)}%</strong>
+                    </div>
+                    <div class="alert alert-success" style="margin-top: 1rem;">
+                        <i class="fas fa-check-circle"></i> ${data.message}
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('result').style.display = 'block';
+            document.getElementById('result').innerHTML = `
+                <div class="alert alert-error">
+                    <i class="fas fa-exclamation-circle"></i> Error: ${error}
+                </div>
+            `;
+        });
+    }
+</script>
+{% endblock %}

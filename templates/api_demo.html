@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}REST API Documentation{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1><i class="fas fa-code"></i> REST API Documentation</h1>
+    <p style="color: #666; margin-bottom: 2rem;">
+        Test the API endpoints with GET and POST methods. Use Postman or curl for external testing.
+    </p>
+
+    <!-- API Info Endpoint -->
+    <div class="api-section">
+        <h2><span class="method-badge get">GET</span> API Information</h2>
+        <div class="endpoint-box">
+            <code>GET http://127.0.0.1:5000/api/info</code>
+        </div>
+        
+        <button class="btn btn-primary" onclick="testGetAPI()">
+            <i class="fas fa-play"></i> Test GET Request
+        </button>
+        
+        <div id="getResult" class="result-box" style="display: none;">
+            <h4>Response:</h4>
+            <pre id="getResponse"></pre>
+        </div>
+    </div>
+
+    <!-- MNIST API Endpoint -->
+    <div class="api-section">
+        <h2><span class="method-badge post">POST</span> MNIST Prediction</h2>
+        <div class="endpoint-box">
+            <code>POST http://127.0.0.1:5000/api/mnist</code>
+        </div>
+        
+        <h4>Request Body:</h4>
+        <pre class="code-box">{
+  "pixels": [0, 0, 0, ..., 255, 255, 0]  // 784 values (28x28)
+}</pre>
+        
+        <button class="btn btn-primary" onclick="testMNISTAPI()">
+            <i class="fas fa-play"></i> Test MNIST API
+        </button>
+        
+        <div id="mnistResult" class="result-box" style="display: none;">
+            <h4>Response:</h4>
+            <pre id="mnistResponse"></pre>
+        </div>
+    </div>
+
+    <!-- Spam API Endpoint -->
+    <div class="api-section">
+        <h2><span class="method-badge post">POST</span> Spam Detection</h2>
+        <div class="endpoint-box">
+            <code>POST http://127.0.0.1:5000/api/spam</code>
+        </div>
+        
+        <h4>Request Body:</h4>
+        <pre class="code-box">{
+  "text": "Your message text here"
+}</pre>
+
+        <div style="margin: 1rem 0;">
+            <textarea id="spamTestText" rows="4" 
+                style="width: 100%; padding: 1rem; border: 2px solid #ddd; border-radius: 10px; font-family: inherit;"
+                placeholder="Enter text to test spam detection...">WINNER!! You have won a $1000 prize! Click here now!</textarea>
+        </div>
+        
+        <button class="btn btn-primary" onclick="testSpamAPI()">
+            <i class="fas fa-play"></i> Test Spam API
+        </button>
+        
+        <div id="spamResult" class="result-box" style="display: none;">
+            <h4>Response:</h4>
+            <pre id="spamResponse"></pre>
+        </div>
+    </div>
+
+    <!-- Postman Instructions -->
+    <div style="margin-top: 3rem; padding: 2rem; background: #f8f9fa; border-radius: 10px;">
+        <h2><i class="fas fa-rocket"></i> Using with Postman</h2>
+        
+        <div style="margin-top: 1.5rem;">
+            <h3>1. GET Request Example:</h3>
+            <ul style="line-height: 2; margin-left: 1.5rem;">
+                <li>Method: <strong>GET</strong></li>
+                <li>URL: <code>http://127.0.0.1:5000/api/info</code></li>
+                <li>Headers: None required</li>
+            </ul>
+        </div>
+
+        <div style="margin-top: 1.5rem;">
+            <h3>2. POST Request Example (Spam Detection):</h3>
+            <ul style="line-height: 2; margin-left: 1.5rem;">
+                <li>Method: <strong>POST</strong></li>
+                <li>URL: <code>http://127.0.0.1:5000/api/spam</code></li>
+                <li>Headers: <code>Content-Type: application/json</code></li>
+                <li>Body (raw JSON):
+                    <pre class="code-box" style="margin-top: 0.5rem;">{
+  "text": "WINNER!! You have won a prize"
+}</pre>
+                </li>
+            </ul>
+        </div>
+
+        <div style="margin-top: 1.5rem;">
+            <h3>3. POST Request Example (MNIST):</h3>
+            <ul style="line-height: 2; margin-left: 1.5rem;">
+                <li>Method: <strong>POST</strong></li>
+                <li>URL: <code>http://127.0.0.1:5000/api/mnist</code></li>
+                <li>Headers: <code>Content-Type: application/json</code></li>
+                <li>Body: Array of 784 pixel values (0-255)</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- cURL Examples -->
+    <div style="margin-top: 2rem; padding: 2rem; background: #f8f9fa; border-radius: 10px;">
+        <h2><i class="fas fa-terminal"></i> cURL Examples</h2>
+        
+        <h4>GET Request:</h4>
+        <pre class="code-box">curl http://127.0.0.1:5000/api/info</pre>
+
+        <h4 style="margin-top: 1rem;">POST Request (Spam):</h4>
+        <pre class="code-box">curl -X POST http://127.0.0.1:5000/api/spam \
+  -H "Content-Type: application/json" \
+  -d '{"text": "WINNER!! You won a prize"}'</pre>
+    </div>
+</div>
+
+<style>
+    .api-section {
+        margin: 2rem 0;
+        padding: 2rem;
+        border: 2px solid #e9ecef;
+        border-radius: 10px;
+    }
+
+    .method-badge {
+        display: inline-block;
+        padding: 0.3rem 0.8rem;
+        border-radius: 5px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        margin-right: 1rem;
+    }
+
+    .method-badge.get {
+        background: #28a745;
+        color: white;
+    }
+
+    .method-badge.post {
+        background: #007bff;
+        color: white;
+    }
+
+    .endpoint-box {
+        background: #f8f9fa;
+        padding: 1rem;
+        border-radius: 5px;
+        margin: 1rem 0;
+        border-left: 4px solid #667eea;
+    }
+
+    .endpoint-box code {
+        font-size: 1.1rem;
+        color: #667eea;
+        font-weight: 600;
+    }
+
+    .code-box {
+        background: #2d2d2d;
+        color: #f8f8f2;
+        padding: 1rem;
+        border-radius: 5px;
+        overflow-x: auto;
+        font-family: 'Courier New', monospace;
+    }
+
+    .result-box {
+        margin-top: 1rem;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-radius: 5px;
+        border-left: 4px solid #28a745;
+    }
+
+    .result-box pre {
+        background: #2d2d2d;
+        color: #f8f8f2;
+        padding: 1rem;
+        border-radius: 5px;
+        overflow-x: auto;
+        max-height: 300px;
+    }
+</style>
+
+<script>
+    function testGetAPI() {
+        fetch('/api/info')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('getResult').style.display = 'block';
+                document.getElementById('getResponse').textContent = JSON.stringify(data, null, 2);
+            })
+            .catch(error => {
+                alert('Error: ' + error);
+            });
+    }
+
+    function testMNISTAPI() {
+        // Create sample digit (a simple "1" pattern)
+        const pixels = new Array(784).fill(0);
+        // Draw a vertical line in the middle
+        for (let i = 5; i < 23; i++) {
+            pixels[i * 28 + 14] = 255;
+            pixels[i * 28 + 13] = 200;
+            pixels[i * 28 + 15] = 200;
+        }
+
+        fetch('/api/mnist', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ pixels: pixels })
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('mnistResult').style.display = 'block';
+            document.getElementById('mnistResponse').textContent = JSON.stringify(data, null, 2);
+        })
+        .catch(error => {
+            alert('Error: ' + error);
+        });
+    }
+
+    function testSpamAPI() {
+        const text = document.getElementById('spamTestText').value;
+
+        fetch('/api/spam', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ text: text })
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('spamResult').style.display = 'block';
+            document.getElementById('spamResponse').textContent = JSON.stringify(data, null, 2);
+        })
+        .catch(error => {
+            alert('Error: ' + error);
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Spam Detection{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1><i class="fas fa-envelope"></i> Spam Detection using NLP</h1>
+    <p style="color: #666; margin-bottom: 2rem;">
+        Enter a text message below to check if it's spam or legitimate
+    </p>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+        <!-- Input Area -->
+        <div>
+            <h3>Enter Message:</h3>
+            <textarea id="messageText" rows="10" 
+                style="width: 100%; padding: 1rem; border: 2px solid #ddd; border-radius: 10px; font-size: 1rem; font-family: inherit;"
+                placeholder="Type your message here...
+                
+Example spam messages:
+- WINNER!! You have won a $1000 prize!
+- Free entry in 2 a wkly comp
+- URGENT! Click here now!
+
+Example legitimate messages:
+- Hey, how are you doing?
+- Can we meet for lunch tomorrow?
+- Thanks for the update"></textarea>
+            
+            <div style="margin-top: 1rem; display: flex; gap: 1rem;">
+                <button class="btn btn-primary" onclick="checkSpam()">
+                    <i class="fas fa-search"></i> Analyze Text
+                </button>
+                <button class="btn btn-secondary" onclick="clearText()">
+                    <i class="fas fa-eraser"></i> Clear
+                </button>
+            </div>
+
+            <!-- Sample Messages -->
+            <div style="margin-top: 1.5rem;">
+                <h4>Try Sample Messages:</h4>
+                <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem;">
+                    <button class="sample-btn" onclick="setSample('WINNER!! As a valued customer you have been selected to receive a £1000 prize')">
+                        Sample Spam 1
+                    </button>
+                    <button class="sample-btn" onclick="setSample('Free entry in 2 a weekly competition to win FA Cup final tickets')">
+                        Sample Spam 2
+                    </button>
+                    <button class="sample-btn" onclick="setSample('Hey how are you doing today? Want to grab coffee later?')">
+                        Sample Ham 1
+                    </button>
+                    <button class="sample-btn" onclick="setSample('Thanks for your message. I will call you back tonight')">
+                        Sample Ham 2
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div>
+            <h3>Analysis Result:</h3>
+            <div id="result" style="background: #f8f9fa; padding: 2rem; border-radius: 10px; min-height: 400px; display: flex; flex-direction: column; justify-content: center; text-align: center;">
+                <p style="color: #999;">Enter a message and click analyze</p>
+            </div>
+
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <p>Analyzing message...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Section -->
+    <div style="margin-top: 3rem; padding: 1.5rem; background: #f8f9fa; border-radius: 10px;">
+        <h3><i class="fas fa-info-circle"></i> How it works:</h3>
+        <ol style="margin-left: 1.5rem; line-height: 2;">
+            <li><strong>Text Preprocessing:</strong> The message is cleaned and normalized</li>
+            <li><strong>Feature Extraction:</strong> TF-IDF vectorization converts text to numbers</li>
+            <li><strong>Classification:</strong> Naive Bayes classifier predicts spam or ham</li>
+            <li><strong>Result:</strong> Shows prediction with confidence percentage</li>
+        </ol>
+    </div>
+</div>
+
+<style>
+    .sample-btn {
+        padding: 0.5rem 1rem;
+        background: #e9ecef;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        cursor: pointer;
+        text-align: left;
+        font-size: 0.9rem;
+        transition: all 0.2s ease;
+    }
+
+    .sample-btn:hover {
+        background: #667eea;
+        color: white;
+        border-color: #667eea;
+    }
+</style>
+
+<script>
+    function setSample(text) {
+        document.getElementById('messageText').value = text;
+    }
+
+    function clearText() {
+        document.getElementById('messageText').value = '';
+        document.getElementById('result').innerHTML = '<p style="color: #999;">Enter a message and click analyze</p>';
+    }
+
+    function checkSpam() {
+        const text = document.getElementById('messageText').value.trim();
+        
+        if (!text) {
+            alert('Please enter a message first!');
+            return;
+        }
+
+        // Show loading
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('result').style.display = 'none';
+
+        // Send to server
+        fetch('/predict_spam', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ text: text })
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('result').style.display = 'flex';
+            
+            if (data.error) {
+                document.getElementById('result').innerHTML = `
+                    <div class="alert alert-error">
+                        <i class="fas fa-exclamation-circle"></i> ${data.error}
+                    </div>
+                `;
+            } else {
+                const isSpam = data.is_spam;
+                const icon = isSpam ? 'fa-exclamation-triangle' : 'fa-check-circle';
+                const color = isSpam ? '#dc3545' : '#28a745';
+                const bgColor = isSpam ? '#f8d7da' : '#d4edda';
+                
+                document.getElementById('result').innerHTML = `
+                    <div>
+                        <i class="fas ${icon}" style="font-size: 4rem; color: ${color}; margin-bottom: 1rem;"></i>
+                        <h2 style="color: ${color}; margin-bottom: 1rem;">
+                            ${isSpam ? '⚠️ SPAM DETECTED' : '✅ LEGITIMATE MESSAGE'}
+                        </h2>
+                        <div style="font-size: 1.1rem; margin: 1rem 0;">
+                            Classification: <strong style="color: ${color};">${data.prediction.toUpperCase()}</strong>
+                        </div>
+                        <div style="font-size: 1rem; color: #666;">
+                            Confidence: <strong>${data.probability.toFixed(2)}%</strong>
+                        </div>
+                        <div style="margin-top: 1.5rem; padding: 1rem; background: ${bgColor}; border-radius: 10px; color: ${color};">
+                            <i class="fas fa-info-circle"></i> ${data.message}
+                        </div>
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('result').style.display = 'flex';
+            document.getElementById('result').innerHTML = `
+                <div class="alert alert-error">
+                    <i class="fas fa-exclamation-circle"></i> Error: ${error}
+                </div>
+            `;
+        });
+    }
+
+    // Allow Enter key to submit
+    document.getElementById('messageText').addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 'Enter') {
+            checkSpam();
+        }
+    });
+</script>
+{% endblock %}
