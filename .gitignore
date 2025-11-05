@@ -1,9 +1,23 @@
+# Virtual environment
 venv/
+.env
+
+# Python cache and logs
 __pycache__/
 *.pyc
-saved_models/
-*.pkl
-*.h5
-.DS_Store
-.env
+*.pyo
+*.pyd
 *.log
+
+# Model files
+*.h5
+*.pkl
+saved_models/
+
+# Datasets (large files)
+datasets/
+*.csv
+
+# OS-specific files
+.DS_Store
+Thumbs.db
